@@ -1,5 +1,10 @@
 # Project updates
 
+## Project structure
+
+- Moved the layout model and console interface into separate package modules.
+- Added a package command while preserving the original script command.
+
 ## Initial resort layout prototype
 
 - Added a README with the project goal and instructions for running the prototype.

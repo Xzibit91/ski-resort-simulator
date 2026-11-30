@@ -1,0 +1,1 @@
+"""Configurable ski resort simulator."""

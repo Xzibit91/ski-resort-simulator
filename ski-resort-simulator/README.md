@@ -9,11 +9,18 @@ This project explores how ski lift layouts and boarding rules affect lift queues
 Use Python 3.10 or newer from this directory.
 
 ```sh
-python3 resort.py configs/three_station.json
-python3 resort.py configs/with_express.json
+python3 -m ski_resort_simulator configs/three_station.json
+python3 -m ski_resort_simulator configs/with_express.json
 ```
 
 The first layout has one lift with three stops. The second adds a separate two-stop express lift. Both use the same program. To try another layout, copy a JSON file and edit its stations, trail endpoints, and lift stop lists. The loader checks that all connections refer to defined stations.
+
+## Project structure
+
+- `ski_resort_simulator/layout.py` defines the resort, lifts, and trails and validates layout files.
+- `ski_resort_simulator/cli.py` handles console input and output.
+- `configs/` contains the example layouts.
+- `resort.py` preserves the original console command.
 
 ## Project status
 
