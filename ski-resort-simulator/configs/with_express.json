@@ -1,0 +1,36 @@
+{
+  "stations": [
+    "Base",
+    "Middle",
+    "Summit"
+  ],
+  "trails": [
+    {
+      "name": "Upper Run",
+      "start": "Summit",
+      "end": "Middle"
+    },
+    {
+      "name": "Lower Run",
+      "start": "Middle",
+      "end": "Base"
+    }
+  ],
+  "lifts": [
+    {
+      "name": "Main Lift",
+      "stops": [
+        "Base",
+        "Middle",
+        "Summit"
+      ]
+    },
+    {
+      "name": "Summit Express",
+      "stops": [
+        "Base",
+        "Summit"
+      ]
+    }
+  ]
+}
