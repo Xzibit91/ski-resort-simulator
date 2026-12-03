@@ -1,5 +1,15 @@
 # Project updates
 
+## Repository organization
+
+- Made the project README, Python package, and sample layouts accessible from the repository root.
+- Added instructions for obtaining the full worldwide OpenSkiData GeoJSON files.
+- Replaced the inherited ignore template with rules for Python caches and local data.
+
+## Resort maps
+
+- Added optional SVG export for stations, lift segments, and downhill trails.
+
 ## Project structure
 
 - Moved the layout model and console interface into separate package modules.
