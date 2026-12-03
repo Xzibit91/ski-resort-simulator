@@ -37,6 +37,17 @@ The console prototype loads, validates, and displays resort layouts. It currentl
 
 The next milestone is to simulate skier arrivals, lift boarding, and skiing events. After that, I plan to add repeated simulations that compare baseline, fixed, and dynamic seat reservation. I will measure station wait times, seat utilization, and trail crowding across layouts. The console menu will let users edit and save layouts.
 
-## Data
+## OpenSkiData downloads
 
-See [OpenSkiData setup and attribution](data/README.md) for the four worldwide GeoJSON layers. The layout prototype currently reads the small JSON layouts in `configs/`.
+The sample layouts in `configs/` run without external data. To obtain the full worldwide dataset, open the [official OpenSkiData downloads page](https://openskidata.org/#downloads) and download all four files from the **GeoJSON** column.
+
+| Dataset | Save as |
+| --- | --- |
+| Ski areas | `data/geojson/ski_areas.geojson` |
+| Runs | `data/geojson/runs.geojson` |
+| Lifts | `data/geojson/lifts.geojson` |
+| Spots | `data/geojson/spots.geojson` |
+
+Create `data/geojson/` if needed and decompress any files that arrive compressed. The worldwide files are stored locally and excluded from Git. The current prototype reads the bundled layout JSON files. Importing OpenSkiData into the simulator is planned.
+
+See [data sources and attribution](data/README.md).
