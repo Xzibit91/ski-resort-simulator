@@ -1,0 +1,26 @@
+{
+  "resort": "松花湖滑雪场, Songhua Lake Ski Resort",
+  "downhill_length_m": {
+    "beginner": 10719.6,
+    "intermediate": 16714.8,
+    "advanced": 7117.0,
+    "unknown": 889.4
+  },
+  "skill_probabilities": {
+    "beginner": 0.3102496201363201,
+    "intermediate": 0.4837667038755426,
+    "advanced": 0.20598367598813735
+  },
+  "daily_visitors": 500,
+  "hourly_arrival_probabilities": [
+    0.1,
+    0.22,
+    0.24,
+    0.16,
+    0.12,
+    0.08,
+    0.05,
+    0.03
+  ],
+  "assumptions": "Skill mix proxies classified trail length. Visitor count and hourly weights are scenario inputs."
+}

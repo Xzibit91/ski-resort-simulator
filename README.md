@@ -51,3 +51,19 @@ The sample layouts in `configs/` run without external data. To obtain the full w
 Create `data/geojson/` if needed and decompress any files that arrive compressed. The worldwide files are stored locally and excluded from Git. The current prototype reads the bundled layout JSON files. Importing OpenSkiData into the simulator is planned.
 
 See [data sources and attribution](data/README.md).
+
+## Generate a default demand preset
+
+See the [Songhua Lake example](configs/demand/songhua_lake.json) for a ready-made preset. After downloading the runs GeoJSON, regenerate it with:
+
+```sh
+python3 -m ski_resort_simulator.presets "松花湖滑雪场, Songhua Lake Ski Resort" --visitors 500 --output demand.json
+```
+
+The command uses the exact resort name in OpenSkiData. It totals the horizontal
+length of classified downhill line features by difficulty and uses those shares
+as a provisional skier skill mix. Unknown difficulties are reported separately.
+Polygon-only terrain is excluded. Daily attendance and the eight hourly arrival
+weights are scenario assumptions, not observed visitor data. The generated JSON
+is an input for future experiments. The layout prototype does not yet simulate
+boarding or skier movement.

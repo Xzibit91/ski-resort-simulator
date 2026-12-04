@@ -1,5 +1,10 @@
 # Project updates
 
+## Skier demand presets
+
+- Added a command that estimates skier skill mix from classified downhill trail lengths in OpenSkiData.
+- Added a Songhua Lake example with configurable daily attendance and an assumed hourly arrival profile.
+
 ## Repository organization
 
 - Made the project README, Python package, and sample layouts accessible from the repository root.
