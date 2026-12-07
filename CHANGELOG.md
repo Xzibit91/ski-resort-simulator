@@ -1,5 +1,10 @@
 # Project updates
 
+## Songhua Lake baseline calibration
+
+- Based nominal headway and total ride time on published Gondola A specifications.
+- Separated closing time from the new-visitor cutoff and added weekday and busy-day scenarios to the Notebook.
+
 ## Gondola A baseline
 
 - Added a seeded single-day simulation with through riders, middle-station unloading and boarding, and repeat ski loops.

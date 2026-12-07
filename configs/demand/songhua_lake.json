@@ -11,7 +11,7 @@
     "intermediate": 0.4837667038755426,
     "advanced": 0.20598367598813735
   },
-  "daily_visitors": 500,
+  "daily_visitors": 1000,
   "hourly_arrival_probabilities": [
     0.1,
     0.22,
@@ -19,8 +19,9 @@
     0.16,
     0.12,
     0.08,
-    0.05,
-    0.03
+    0.08
   ],
-  "assumptions": "Skill mix proxies classified trail length. Visitor count and hourly weights are scenario inputs."
+  "assumptions": "Weekday scenario: 4,000 resort skiers × assumed 25% first entry via Gondola A. Arrival profile and skill mix are estimates.",
+  "arrival_cutoff_minute": 420,
+  "closing_minute": 450
 }

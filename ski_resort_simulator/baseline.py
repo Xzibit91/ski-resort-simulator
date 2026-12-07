@@ -43,7 +43,14 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
     """Simulate FIFO boarding and repeat ski loops until closing."""
     rng = Random(seed)
     weights = demand["hourly_arrival_probabilities"]
-    closing = 60 * len(weights)
+    closing = demand.get("closing_minute", 60 * len(weights))
+    arrival_cutoff = demand.get("arrival_cutoff_minute", closing)
+    if not 0 < arrival_cutoff <= closing:
+        raise ValueError("Arrival cutoff must be positive and no later than closing.")
+    # Bins describe shares of arrivals, including any partial final hour.
+    weights = weights[:ceil(arrival_cutoff / 60)]
+    if not weights or any(weight < 0 for weight in weights) or sum(weights) <= 0:
+        raise ValueError("The open arrival bins must have positive total weight.")
     skills = demand["skill_probabilities"]
     queues = {"Base": deque(), "Middle": deque()}
     waits = {station: [] for station in queues}
@@ -80,7 +87,8 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
     for _ in range(demand["daily_visitors"]):
         hour = rng.choices(range(len(weights)), weights=weights)[0]
         skill = rng.choices(list(skills), weights=list(skills.values()))[0]
-        schedule(60 * (hour + rng.random()), "Base", Skier(skill))
+        schedule(rng.uniform(60 * hour, min(60 * (hour + 1), arrival_cutoff)),
+                 "Base", Skier(skill))
     for index in range(ceil(closing / operations.headway)):
         schedule(index * operations.headway, "depart")
 

@@ -57,13 +57,13 @@ See [data sources and attribution](data/README.md).
 See the [Songhua Lake example](configs/demand/songhua_lake.json) for a ready-made preset. After downloading the runs GeoJSON, regenerate it with:
 
 ```sh
-python3 -m ski_resort_simulator.presets "松花湖滑雪场, Songhua Lake Ski Resort" --visitors 500 --output demand.json
+python3 -m ski_resort_simulator.presets "松花湖滑雪场, Songhua Lake Ski Resort" --visitors 1000 --output demand.json
 ```
 
 The command uses the exact resort name in OpenSkiData. It totals the horizontal
 length of classified downhill line features by difficulty and uses those shares
 as a provisional skier skill mix. Unknown difficulties are reported separately.
-Polygon-only terrain is excluded. Daily attendance and the eight hourly arrival
+Polygon-only terrain is excluded. Daily attendance and hourly arrival
 weights are scenario assumptions, not observed visitor data. The generated JSON can be supplied to the baseline with `--demand`.
 
 ## Run the Gondola A baseline
@@ -73,9 +73,19 @@ python3 -m ski_resort_simulator.baseline --seed 597
 python3 -m unittest discover -s tests
 ```
 
-The baseline runs one simulated operating day. The eight-seat cabin comes from
-OpenSkiData. Headway, travel times, route choices, and run limits are assumptions
-in `configs/gondola_a.json`. The model unloads at Middle before filling available
+The baseline runs one simulated operating day. The [A line specification](https://www.skiresort.com/en/ski-resort/lake-songhua-resort/ski-lifts/l102575/)
+lists eight seats, nominal capacity of 2,400 riders/hour, and an approximate
+9:10 end-to-end trip. At full load this implies a 12-second headway. The
+5:00 + 4:10 split is an assumption, as are route choices and run limits.
+The Notebook also compares a 30-second effective headway.
+
+The weekday input uses 4,000 resort skiers and the busy-day scenario uses 7,000,
+the midpoints of the [reported daily ranges](https://zjnews.zjol.com.cn/yc/qmt/202412/t20241228_30739636.shtml).
+An assumed 25% first join the A base queue. The hourly arrival profiles are
+assumptions. The model uses the [listed day session](https://www.klook.com/zh-CN/activity/253057-lake-songhua-ski-resort/)
+of 08:30–16:00 with entry until 15:30 as a scenario, not an A-line timetable.
+The cutoff applies to new visitors only.
+ The model unloads at Middle before filling available
 seats. Each station reports waits for riders who boarded and the number still
 queued at closing. Trips still underway at closing do not count as completed runs.
 The presentation notebook uses Matplotlib for its queue chart.
