@@ -1,7 +1,7 @@
 """Single-day discrete-event baseline for a through-running three-stop gondola."""
 
 import argparse
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from heapq import heappop, heappush
 from itertools import count
@@ -24,6 +24,7 @@ class Operations:
     return_to_middle: dict[str, float]
     upper_minutes: tuple[float, float]
     lower_minutes: tuple[float, float]
+    comfort_profile: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -39,9 +40,23 @@ def middle_boarding_capacity(capacity: int, occupancy: int, alighting: int) -> i
     return capacity - occupancy + alighting
 
 
+def comfort_weights(wait_minutes: float, profile: dict) -> list[float]:
+    """Interpolate between the configurable wait and cabin-load anchors."""
+    anchors = profile["wait_minutes"]
+    probabilities = profile["probabilities"]
+    for index, upper in enumerate(anchors[1:]):
+        lower = anchors[index]
+        if wait_minutes <= upper:
+            share = max(0.0, (wait_minutes - lower) / (upper - lower))
+            return [start + share * (end - start)
+                    for start, end in zip(probabilities[index], probabilities[index + 1])]
+    return probabilities[-1]
+
+
 def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
     """Simulate FIFO boarding and repeat ski loops until closing."""
     rng = Random(seed)
+    comfort_rng = Random(f"{seed}:comfort")
     weights = demand["hourly_arrival_probabilities"]
     closing = demand.get("closing_minute", 60 * len(weights))
     arrival_cutoff = demand.get("arrival_cutoff_minute", closing)
@@ -60,6 +75,22 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
     occupied = {station: 0 for station in queues}
     offered = {station: 0 for station in queues}
     completed_runs = 0
+    recent_seats = {station: deque(maxlen=10) for station in queues}
+    loads = {station: Counter() for station in queues}
+    comfort_unfilled = dict.fromkeys(queues, 0)
+    profile = operations.comfort_profile
+    if profile is not None:
+        targets = profile["targets"]
+        anchors = profile["wait_minutes"]
+        probabilities = profile["probabilities"]
+        if (not targets or any(type(target) is not int or not 1 <= target <= operations.capacity
+                               for target in targets)
+                or not anchors or anchors[0] < 0
+                or any(a >= b for a, b in zip(anchors, anchors[1:]))
+                or len(probabilities) != len(anchors)
+                or any(len(row) != len(targets) or any(weight < 0 for weight in row)
+                       or abs(sum(row) - 1) > 1e-9 for row in probabilities)):
+            raise ValueError("Invalid comfort profile targets or probability anchors.")
 
     def schedule(time: float, kind: str, payload: object = None) -> None:
         """Add an event if it occurs during opening hours."""
@@ -71,13 +102,25 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
         queues[station].append((time, skier))
         series[station].append((time, len(queues[station])))
 
-    def board(time: float, station: str, seats: int) -> list[Skier]:
+    def board(time: float, station: str, seats: int, onboard: int = 0) -> list[Skier]:
         """Board skiers in arrival order and record completed waits."""
         riders = []
-        for _ in range(min(seats, len(queues[station]))):
+        queue_size = len(queues[station])
+        if profile is not None:
+            history = recent_seats[station]
+            average_seats = sum(history) / len(history) if history else seats
+            estimated_wait = operations.headway * queue_size / max(1, average_seats)
+            if queue_size and seats:
+                target = comfort_rng.choices(targets, comfort_weights(estimated_wait, profile))[0]
+                allowed = min(seats, max(0, target - onboard))
+                comfort_unfilled[station] += min(seats, queue_size) - min(allowed, queue_size)
+                seats = allowed
+        for _ in range(min(seats, queue_size)):
             joined, skier = queues[station].popleft()
             waits[station].append(time - joined)
             riders.append(skier)
+        recent_seats[station].append(len(riders))
+        loads[station][onboard + len(riders)] += 1
         series[station].append((time, len(queues[station])))
         return riders
 
@@ -116,7 +159,7 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
                     through.append(skier)
             free = middle_boarding_capacity(
                 operations.capacity, len(payload), len(payload) - len(through))
-            riders = through + board(time, "Middle", free)
+            riders = through + board(time, "Middle", free, len(through))
             occupied["Middle"] += len(riders)
             offered["Middle"] += operations.capacity
             schedule(time + operations.middle_to_summit, "summit", riders)
@@ -135,6 +178,8 @@ def simulate_day(operations: Operations, demand: dict, seed: int = 597) -> dict:
         series[station].append((closing, len(queues[station])))
         summary[station] = {
             "boardings": len(ranked),
+            "cabin_load_counts": dict(sorted(loads[station].items())),
+            "comfort_unfilled_seats_with_queue": comfort_unfilled[station],
             "p95_wait_min": ranked[ceil(.95 * len(ranked)) - 1] if ranked else None,
             "still_queued_at_close": len(queues[station]),
             "segment_utilization": occupied[station] / offered[station] if offered[station] else None,

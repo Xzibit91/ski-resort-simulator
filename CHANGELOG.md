@@ -1,5 +1,10 @@
 # Project updates
 
+## Cabin comfort baseline
+
+- Added configurable cabin-load probabilities based on queue pressure.
+- Added a presentation cell describing the scenario assumptions and a seeded comparison against filling available seats.
+
 ## Songhua Lake baseline calibration
 
 - Based nominal headway and total ride time on published Gondola A specifications.

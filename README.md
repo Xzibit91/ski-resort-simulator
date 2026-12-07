@@ -89,3 +89,10 @@ The cutoff applies to new visitors only.
 seats. Each station reports waits for riders who boarded and the number still
 queued at closing. Trips still underway at closing do not count as completed runs.
 The presentation notebook uses Matplotlib for its queue chart.
+
+The default `comfort_profile` sets probabilities for target loads of 6, 7,
+and 8 riders as estimated waits rise. At each stop, existing riders stay
+onboard, while new boarding is limited by the target and physical capacity.
+Set `comfort_profile` to `null` to recover the fill-all-available-seats control.
+The comfort probabilities are assumptions. Empty seats associated with the
+rule are counted only when people are waiting.
