@@ -1,0 +1,11 @@
+{
+  "capacity": 8,
+  "headway": 0.5,
+  "base_to_middle": 5,
+  "middle_to_summit": 4,
+  "max_runs": 6,
+  "lower_only": {"beginner": 0.65, "intermediate": 0.15, "advanced": 0.05},
+  "return_to_middle": {"beginner": 0.50, "intermediate": 0.65, "advanced": 0.75},
+  "upper_minutes": [5, 12],
+  "lower_minutes": [5, 11]
+}

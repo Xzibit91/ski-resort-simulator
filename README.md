@@ -35,7 +35,7 @@ The SVG shows the configured network. Blue arrows are lifts, and green arrows ar
 
 The console prototype loads, validates, and displays resort layouts. It currently reports the network structure.
 
-The next milestone is to simulate skier arrivals, lift boarding, and skiing events. After that, I plan to add repeated simulations that compare baseline, fixed, and dynamic seat reservation. I will measure station wait times, seat utilization, and trail crowding across layouts. The console menu will let users edit and save layouts.
+The Gondola A baseline simulates skier arrivals, boarding, and skiing events. The next milestone is to compare baseline, fixed, and dynamic seat reservation across repeated days. I will measure station wait times, seat utilization, and trail crowding across layouts. The console menu will let users edit and save layouts.
 
 ## OpenSkiData downloads
 
@@ -64,6 +64,18 @@ The command uses the exact resort name in OpenSkiData. It totals the horizontal
 length of classified downhill line features by difficulty and uses those shares
 as a provisional skier skill mix. Unknown difficulties are reported separately.
 Polygon-only terrain is excluded. Daily attendance and the eight hourly arrival
-weights are scenario assumptions, not observed visitor data. The generated JSON
-is an input for future experiments. The layout prototype does not yet simulate
-boarding or skier movement.
+weights are scenario assumptions, not observed visitor data. The generated JSON can be supplied to the baseline with `--demand`.
+
+## Run the Gondola A baseline
+
+```sh
+python3 -m ski_resort_simulator.baseline --seed 597
+python3 -m unittest discover -s tests
+```
+
+The baseline runs one simulated operating day. The eight-seat cabin comes from
+OpenSkiData. Headway, travel times, route choices, and run limits are assumptions
+in `configs/gondola_a.json`. The model unloads at Middle before filling available
+seats. Each station reports waits for riders who boarded and the number still
+queued at closing. Trips still underway at closing do not count as completed runs.
+The presentation notebook uses Matplotlib for its queue chart.

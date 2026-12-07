@@ -1,5 +1,10 @@
 # Project updates
 
+## Gondola A baseline
+
+- Added a seeded single-day simulation with through riders, middle-station unloading and boarding, and repeat ski loops.
+- Added a notebook queue chart and documented the baseline assumptions.
+
 ## Skier demand presets
 
 - Added a command that estimates skier skill mix from classified downhill trail lengths in OpenSkiData.
