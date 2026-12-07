@@ -4,6 +4,20 @@ Juncheng Wu (Xzibit91) | IS 597 Type II Project
 
 This project explores how ski lift layouts and boarding rules affect lift queues and trail crowding. The first scenario comes from my experience skiing at a resort where the lift stops halfway up the mountain. When many riders from the base stay on until the summit, few seats are available at the middle station.
 
+## Songhua Lake case study
+
+![Contour map of Songhua Lake Ski Resort showing the slopes and all three Gondola A stations](examples/songhua-terrain.png)
+
+*Orange marks Gondola A. Its middle station is where skiers can board for the summit if there are seats left after passengers get off.*
+
+## Simulated queues at Gondola A
+
+![Step chart showing how the base and middle station queues change throughout one simulated day](examples/gondola-a-baseline-queues.png)
+
+*One simulated weekday with 1,000 skiers entering the Gondola A model, a 12-second headway, and the cabin comfort rule. This is model output under those assumptions.*
+
+See the [presentation notebook](Ski_Resort_Presentation.ipynb) for the assumptions, code, and comparison with the fill-available-seats rule.
+
 ## Run the layout prototype
 
 Use Python 3.10 or newer from this directory.
