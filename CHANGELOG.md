@@ -1,5 +1,20 @@
 # Project updates
 
+## Express and paid priority experiments
+
+- Added a periodic summit-only cabin rule and a Base-only priority lane with a per-cabin limit.
+- Added matched busy-day sweeps and notebook figures for queue trade-offs and hypothetical add-on revenue.
+
+## Songhua Lake junction routing
+
+- Added a schematic and route graph extracted from mapped A-zone lines.
+- Added optional seeded branch selection at each junction and counts of completed summit returns.
+
+## Boarding policy experiments
+
+- Added fixed and dynamic seat reservation with shared skier-level random draws.
+- Added matched-day comparisons, queue-sensitive route choice, and simplified slope occupancy metrics.
+
 ## Cabin comfort baseline
 
 - Added configurable cabin-load probabilities based on queue pressure.

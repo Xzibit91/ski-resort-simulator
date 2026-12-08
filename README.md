@@ -4,6 +4,14 @@ Juncheng Wu (Xzibit91) | IS 597 Type II Project
 
 This project explores how ski lift layouts and boarding rules affect lift queues and trail crowding. The first scenario comes from my experience skiing at a resort where the lift stops halfway up the mountain. When many riders from the base stay on until the summit, few seats are available at the middle station.
 
+## Why lift queues matter
+
+<img src="examples/ski-lift-queue.jpg" width="420" alt="Skiers and snowboarders lined up for a lift">
+
+*Skiers and snowboarders waiting for a chairlift at Mount Kosciuszko, Australia. Illustration of lift queues.* [Photo by U3219905](https://commons.wikimedia.org/wiki/File:Snowboarders_and_Skiers_waiting_to_board_the_chair_lift.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+This project uses Songhua Lake’s Gondola A as the case study. The model asks how much boarding rules can help Middle and what that means for people waiting at Base.
+
 ## Songhua Lake case study
 
 ![Contour map of Songhua Lake Ski Resort showing the slopes and all three Gondola A stations](examples/songhua-terrain.png)
@@ -17,6 +25,12 @@ This project explores how ski lift layouts and boarding rules affect lift queues
 *One simulated weekday with 1,000 skiers entering the Gondola A model, a 12-second headway, and the cabin comfort rule. This is model output under those assumptions.*
 
 See the [presentation notebook](Ski_Resort_Presentation.ipynb) for the assumptions, code, and comparison with the fill-available-seats rule.
+
+## What the notebook demonstrates
+
+- Traces downhill trips through a configurable network of forks and merges.
+- Compares fixed and dynamic reservations on matched simulated days.
+- Tests periodic summit-only cabins and hypothetical paid priority under busy-day assumptions.
 
 ## Run the layout prototype
 
@@ -49,7 +63,7 @@ The SVG shows the configured network. Blue arrows are lifts, and green arrows ar
 
 The console prototype loads, validates, and displays resort layouts. It currently reports the network structure.
 
-The Gondola A baseline simulates skier arrivals, boarding, and skiing events. The next milestone is to compare baseline, fixed, and dynamic seat reservation across repeated days. I will measure station wait times, seat utilization, and trail crowding across layouts. The console menu will let users edit and save layouts.
+The Gondola A baseline simulates skier arrivals, boarding, and skiing events. The experiment runner compares no reservation, fixed reservation, and dynamic reservation across matched simulated days. It reports waits, seat utilization, and average occupancy on the two modeled slope sections.
 
 ## OpenSkiData downloads
 
@@ -130,3 +144,53 @@ illustrative geometry and preferences. Real networks need verified junctions,
 directions, and station access before using the resulting shares in the queue
 simulation. To model a choice to stop at Middle or continue to Base, use a
 junction near Middle with a branch to a distinct Middle queue terminal.
+
+## Compare seat reservation policies
+
+```sh
+python3 -m ski_resort_simulator.experiments --days 12 --output policy-results.json
+```
+
+The experiment compares no reservation, one or three seats reserved on every
+eligible departure, and up to one reserved seat based on the current Middle
+queue minus reservations already en route. The same seeds generate matched
+initial skiers and skier-specific behavior draws. Each row reports one day.
+The model reports P95 among completed waits alongside queues left at closing.
+Mean slope occupancy is total skier-minutes divided by operating minutes.
+Routes still use the two-section approximation. The standalone trail-flow
+module does not yet supply a verified Songhua Lake trail network.
+
+## Sample routes at Songhua Lake junctions
+
+```sh
+python3 -m ski_resort_simulator.baseline --route-network configs/flow/songhua_a.json
+```
+
+[View the Gondola A schematic](examples/songhua-a-route-network.png). The graph
+splits mapped A-zone trails and adjacent connectors at shared vertices. Arrows
+show modeled downhill direction. Dotted station links are inferred and need
+field verification. A line crossing without a shared vertex is not a junction.
+OpenSkiData / OpenSkiMap provides the geometry. See [attribution](data/README.md).
+
+In graph mode, each summit descent samples an outgoing branch at every
+junction. Difficulty weights set defaults, and an individual branch ID can
+override its weight. Branches without a skill-eligible path back to a queue
+are excluded. Segment times are approximated from geometry at 200 m/min,
+with a 30-second allowance for station connectors. Returns are completed
+summit descents, not unique skiers. The two-section policy experiment remains
+available separately.
+
+## Test express cabins and a paid priority lane
+
+Run `python3 -m ski_resort_simulator.alternatives --days 6 --output alternative-results.json`.
+The express sweep schedules one summit-only cabin after two to five ordinary
+cabins. Express runs skip Middle boarding and unloading. The model holds ride
+times and headway constant, so this measures the effect of reallocating cabin
+access. Physical feasibility at Gondola A needs operator confirmation.
+
+The pricing sweep models a hypothetical Base-only, one-seat-per-cabin priority
+lane. The add-on is paid once per day, and unused priority capacity is open to
+the normal line. Willingness to pay is an uncalibrated exponential assumption.
+Results compare the same potential buyers and ordinary skiers with and without
+priority, including time spent waiting up to closing. Revenue is gross add-on
+revenue, before costs, refunds, or changes in resort attendance.

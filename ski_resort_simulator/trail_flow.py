@@ -6,19 +6,14 @@ from graphlib import TopologicalSorter
 import json
 from math import isfinite, isclose
 from pathlib import Path
+from random import Random
 
 
-def expected_flow(
-    layout: dict, entries: dict[str, dict[str, float]], preferences: dict[str, dict[str, float]]
-) -> dict:
-    """Propagate expected trips by skill. Missing or zero weights exclude a trail.
-
-    Entries map each starting node to counts by skill. Terminal nodes collect
-    returns. Skiers with no eligible exit at other nodes are reported as blocked.
-    """
+def prepare_network(layout: dict, preferences: dict) -> tuple:
+    """Validate the downhill graph and index outgoing branches."""
     nodes = layout["nodes"]
     terminals = set(layout["return_nodes"])
-    if len(set(nodes)) != len(nodes) or not terminals <= set(nodes) or not entries.keys() <= set(nodes):
+    if len(set(nodes)) != len(nodes) or not terminals <= set(nodes):
         raise ValueError("Node IDs must be unique and all entry and return nodes must exist.")
     graph = TopologicalSorter({node: [] for node in nodes})
     outbound = defaultdict(list)
@@ -35,6 +30,55 @@ def expected_flow(
            for weight in weights.values()):
         raise ValueError("Trail preference weights must be finite and nonnegative.")
 
+    return tuple(graph.static_order()), outbound, trails
+
+
+def branch_options(branches: list, weights: dict) -> tuple[list, list]:
+    """Find eligible branches, allowing a route ID to override its class weight."""
+    options = [(route, weights.get(route["id"], weights.get(route["difficulty"], 0)))
+               for route in branches]
+    eligible = [(route, weight) for route, weight in options if weight > 0]
+    return ([route for route, _ in eligible], [weight for _, weight in eligible])
+
+
+def returnable_branches(order: tuple, outbound: dict, terminals: set, weights: dict) -> dict:
+    """Keep only eligible branches leading to a reachable queue terminal."""
+    reachable = set(terminals)
+    result = {}
+    for node in reversed(order):
+        options, _ = branch_options(outbound.get(node, []), weights)
+        result[node] = [route for route in options if route["end"] in reachable]
+        if result[node]:
+            reachable.add(node)
+    return result
+
+
+def sample_route(outbound: dict, start: str, weights: dict, rng: Random):
+    """Yield one sampled branch, then sample again upon reaching its end node."""
+    node = start
+    while True:
+        routes, probabilities = branch_options(outbound.get(node, []), weights)
+        if not routes:
+            return
+        route = rng.choices(routes, weights=probabilities)[0]
+        yield route
+        node = route["end"]
+
+
+def expected_flow(
+    layout: dict, entries: dict[str, dict[str, float]], preferences: dict[str, dict[str, float]]
+) -> dict:
+    """Propagate expected trips by skill. Missing or zero weights exclude a trail.
+
+    Entries map each starting node to counts by skill. Terminal nodes collect
+    returns. Skiers with no eligible exit at other nodes are reported as blocked.
+    """
+    order, outbound, trails = prepare_network(layout, preferences)
+    nodes = layout["nodes"]
+    terminals = set(layout["return_nodes"])
+    if not entries.keys() <= set(nodes):
+        raise ValueError("All entry nodes must exist.")
+
     visits = {node: defaultdict(float) for node in nodes}
     for node, counts in entries.items():
         for skill, amount in counts.items():
@@ -43,16 +87,16 @@ def expected_flow(
             visits[node][skill] = amount
 
     blocked = defaultdict(float)
-    for node in graph.static_order():
+    for node in order:
         if node in terminals:
             continue
         for skill, amount in visits[node].items():
-            weights = [preferences[skill].get(trail["difficulty"], 0) for trail in outbound[node]]
+            branches, weights = branch_options(outbound[node], preferences[skill])
             total = sum(weights)
             if not total:
                 blocked[node] += amount
                 continue
-            for trail, weight in zip(outbound[node], weights):
+            for trail, weight in zip(branches, weights):
                 if weight:
                     flow = amount * (weight / total)
                     trails[trail["id"]] += flow

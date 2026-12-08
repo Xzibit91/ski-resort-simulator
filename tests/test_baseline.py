@@ -34,3 +34,64 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual(max(base["cabin_load_counts"]), 6)
         self.assertGreater(base["comfort_unfilled_seats_with_queue"], 0)
         self.assertEqual(base["boardings"] + base["still_queued_at_close"], 100)
+
+    def test_reservation_changes_capacity_only_when_enabled(self):
+        """An empty middle queue receives no dynamic reservation."""
+        from dataclasses import replace
+
+        ops = Operations(8, 10, 5, 4, 1, {"beginner": 0}, {"beginner": 1},
+                         (5, 5), (5, 5))
+        demand = {"daily_visitors": 100, "skill_probabilities": {"beginner": 1},
+                  "hourly_arrival_probabilities": [1]}
+        control = simulate_day(ops, demand)
+        dynamic = simulate_day(replace(ops, reservation="dynamic", reserved_seats=2), demand)
+        fixed = simulate_day(replace(ops, reservation="fixed", reserved_seats=2), demand)
+        self.assertEqual(dynamic, control)
+        self.assertEqual(fixed["stations"]["Base"]["boardings"], 30)
+        self.assertEqual(fixed["reserved_seats"], fixed["unused_reserved_seats"])
+
+    def test_route_network_decides_where_skiers_return(self):
+        """A configured branch sends summit descents to Middle."""
+        ops = Operations(8, 1, 2, 2, 1, {"beginner": 0}, {"beginner": 0},
+                         (5, 5), (5, 5))
+        demand = {"daily_visitors": 10, "skill_probabilities": {"beginner": 1},
+                  "hourly_arrival_probabilities": [1], "arrival_cutoff_minute": 10}
+        network = {
+            "nodes": ["Summit", "Fork", "Middle"],
+            "return_nodes": ["Middle"],
+            "trails": [
+                {"id": "first", "start": "Summit", "end": "Fork",
+                 "difficulty": "easy", "minutes": 1},
+                {"id": "second", "start": "Fork", "end": "Middle",
+                 "difficulty": "easy", "minutes": 1},
+            ],
+            "preferences": {"beginner": {"easy": 1}},
+        }
+        result = simulate_day(ops, demand, route_network=network)
+        self.assertEqual(result["graph_returns"], {"Middle": 10})
+        self.assertEqual(result["branch_visits"], {"first": 10, "second": 10})
+
+    def test_express_does_not_board_middle_bound_skiers(self):
+        """A full express schedule still leaves middle-bound riders for local cabins."""
+        from dataclasses import replace
+        ops = Operations(8, 10, 5, 4, 1, {"beginner": 1}, {"beginner": 1},
+                         (5, 5), (5, 5))
+        demand = {"daily_visitors": 100, "skill_probabilities": {"beginner": 1},
+                  "hourly_arrival_probabilities": [1]}
+        result = simulate_day(replace(ops, express_after=2), demand)
+        self.assertEqual(result["express_departures"], 2)
+        self.assertEqual(result["stations"]["Base"]["boardings"], 24)
+        self.assertEqual(result["stations"]["Middle"]["boardings"], 0)
+
+    def test_priority_purchase_labels_match_control(self):
+        """The paid and unpaid days track the same willing-to-pay cohort."""
+        from dataclasses import replace
+        ops = Operations(8, 10, 5, 4, 1, {"beginner": 0}, {"beginner": 1},
+                         (5, 5), (5, 5), priority_price=130)
+        demand = {"daily_visitors": 100, "skill_probabilities": {"beginner": 1},
+                  "hourly_arrival_probabilities": [1]}
+        control = simulate_day(ops, demand)
+        paid = simulate_day(replace(ops, priority_seats=1), demand)
+        self.assertEqual(control["priority_buyers"], 0)
+        self.assertEqual(control["willing_count"], paid["priority_buyers"])
+        self.assertLess(paid["willing_queue_minutes"], control["willing_queue_minutes"])
