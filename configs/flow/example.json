@@ -1,0 +1,16 @@
+{
+  "layout": {
+    "nodes": ["Summit", "East", "West", "Junction", "Middle", "Base"],
+    "return_nodes": ["Middle", "Base"],
+    "trails": [
+      {"id": "east", "start": "Summit", "end": "East", "difficulty": "easy"},
+      {"id": "west", "start": "Summit", "end": "West", "difficulty": "intermediate"},
+      {"id": "east-link", "start": "East", "end": "Junction", "difficulty": "easy"},
+      {"id": "west-link", "start": "West", "end": "Junction", "difficulty": "intermediate"},
+      {"id": "middle", "start": "Junction", "end": "Middle", "difficulty": "intermediate"},
+      {"id": "base", "start": "Junction", "end": "Base", "difficulty": "easy"}
+    ]
+  },
+  "entries": {"Summit": {"beginner": 30, "intermediate": 70}},
+  "preferences": {"beginner": {"easy": 1}, "intermediate": {"easy": 2, "intermediate": 3}}
+}

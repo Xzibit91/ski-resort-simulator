@@ -110,3 +110,23 @@ onboard, while new boarding is limited by the target and physical capacity.
 Set `comfort_profile` to `null` to recover the fill-all-available-seats control.
 The comfort probabilities are assumptions. Empty seats associated with the
 rule are counted only when people are waiting.
+
+## Estimate downhill trail flow
+
+Run `python3 -m ski_resort_simulator.trail_flow configs/flow/example.json`
+to try a schematic network with a fork and a merge. The same command accepts
+another resort's network without changes to the Python code.
+
+Each scenario lists node IDs, directed trail segments with difficulty, terminal
+return nodes, entry counts by skill, and each skill's preference weights.
+Missing or zero weights exclude a trail. At each junction, the model normalizes
+the eligible weights and distributes expected visits. Merges add incoming flow.
+Output includes visits per node and skill, visits per trail, and the shares
+of starting trips reaching each terminal. A returning trip is counted once.
+Skiers without an eligible onward trail are reported as blocked.
+
+These are expected trip counts, which can be fractional. The example uses
+illustrative geometry and preferences. Real networks need verified junctions,
+directions, and station access before using the resulting shares in the queue
+simulation. To model a choice to stop at Middle or continue to Base, use a
+junction near Middle with a branch to a distinct Middle queue terminal.
