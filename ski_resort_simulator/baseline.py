@@ -99,6 +99,8 @@ def simulate_day(operations: Operations, demand: dict, seed: int | Random | None
     express_departures = 0
     eligible_count = 0
     wait_by_group = Counter()
+    opening_base_wait = Counter()
+    opening_base_count = Counter()
     if (operations.express_after < 0 or operations.priority_price < 0
             or operations.willingness_mean <= 0
             or not 0 <= operations.priority_seats <= operations.capacity):
@@ -166,6 +168,13 @@ def simulate_day(operations: Operations, demand: dict, seed: int | Random | None
         """Return the same middle-stop intent under all cabin policies."""
         return skier_random(skier, "alight").random() < operations.lower_only[skier.skill]
 
+    def record_queue_wait(station: str, joined: float, waited: float, skier: Skier) -> None:
+        group = skier.priority_eligible
+        wait_by_group[group] += waited
+        if station == "Base" and skier.runs == 0 and joined < 60:
+            opening_base_wait[group] += waited
+            opening_base_count[group] += 1
+
     def board(time: float, station: str, seats: int, onboard: int = 0,
               express: bool = False) -> list[Skier]:
         """Board skiers in arrival order and record completed waits."""
@@ -206,7 +215,7 @@ def simulate_day(operations: Operations, demand: dict, seed: int | Random | None
             chosen = [line.popleft() for _ in range(min(seats, queue_size))]
         for joined, skier in chosen:
             waits[station].append(time - joined)
-            wait_by_group[skier.priority_eligible] += time - joined
+            record_queue_wait(station, joined, time - joined, skier)
             riders.append(skier)
         recent_seats[station].append(len(riders))
         loads[station][onboard + len(riders)] += 1
@@ -335,7 +344,7 @@ def simulate_day(operations: Operations, demand: dict, seed: int | Random | None
     for station, values in waits.items():
         ranked = sorted(values)
         for joined, skier in queues[station]:
-            wait_by_group[skier.priority_eligible] += closing - joined
+            record_queue_wait(station, joined, closing - joined, skier)
         series[station].append((closing, len(queues[station])))
         summary[station] = {
             "boardings": len(ranked),
@@ -352,6 +361,10 @@ def simulate_day(operations: Operations, demand: dict, seed: int | Random | None
             "willing_queue_minutes": wait_by_group[True],
             "other_queue_minutes": wait_by_group[False],
             "willing_count": eligible_count,
+            "opening_base": {
+                label: {"count": opening_base_count[group], "wait_minutes": opening_base_wait[group]}
+                for label, group in (("willing", True), ("other", False))
+            },
             "unused_reserved_seats": unused_reserved, "reserved_seats": reserved_total,
             "branch_visits": dict(branch_visits), "graph_returns": dict(graph_returns),
             "average_skiers_on_branch": {name: minutes / closing for name, minutes in branch_minutes.items()},

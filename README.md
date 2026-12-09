@@ -105,7 +105,7 @@ The baseline runs one simulated operating day. The [A line specification](https:
 lists eight seats, nominal capacity of 2,400 riders/hour, and an approximate
 9:10 end-to-end trip. At full load this implies a 12-second headway. The
 5:00 + 4:10 split is an assumption, as are route choices and run limits.
-The Notebook also compares a 30-second effective headway.
+All experiments use this 12-second headway.
 
 The weekday input uses 4,000 resort skiers and the busy-day scenario uses 7,000,
 the midpoints of the [reported daily ranges](https://zjnews.zjol.com.cn/yc/qmt/202412/t20241228_30739636.shtml).
@@ -153,8 +153,10 @@ python3 -m ski_resort_simulator.experiments --days 12 --output policy-results.js
 
 The experiment compares no reservation, one or three seats reserved on every
 eligible departure, and up to one reserved seat based on the current Middle
-queue minus reservations already en route. The same seeds generate matched
-initial skiers and skier-specific behavior draws. Each row reports one day.
+queue minus reservations already en route. It tests two arrival patterns,
+Morning-weighted and Opening surge, at the same 12-second cabin interval.
+Policies share the same random draws within each simulated day.
+Each row reports one day for one policy and arrival pattern.
 The model reports P95 among completed waits alongside queues left at closing.
 Mean slope occupancy is total skier-minutes divided by operating minutes.
 Routes still use the two-section approximation. The standalone trail-flow
@@ -192,7 +194,12 @@ The pricing sweep models a hypothetical Base-only, one-seat-per-cabin priority
 lane. The add-on is paid once per day, and unused priority capacity is open to
 the normal line. Willingness to pay is an uncalibrated exponential assumption.
 Results compare the same potential buyers and ordinary skiers with and without
-priority, including time spent waiting up to closing. Revenue is gross add-on
+priority, including time spent waiting up to closing. All pricing cases use an
+opening surge at 12-second headway. The comparison uses 1,750, 2,500, and 3,500
+initial A-line riders at a mean willingness to pay of ¥70. The two higher
+counts are stress-test inputs. The opening metric follows each rider's first
+Base queue entry before 09:30. The daily metric includes that rider's later
+queues at both stations. Revenue is gross add-on
 revenue, before costs, refunds, or changes in resort attendance.
 
 Each experiment creates fresh Python random generators by default. Within a

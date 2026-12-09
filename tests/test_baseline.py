@@ -22,6 +22,9 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual(base["boardings"] + base["still_queued_at_close"], 100)
         self.assertGreater(base["still_queued_at_close"], 0)
         self.assertEqual(result["stations"]["Middle"]["boardings"], 0)
+        opening = result["opening_base"]["other"]
+        self.assertEqual(opening["count"], 100)
+        self.assertAlmostEqual(opening["wait_minutes"], result["other_queue_minutes"])
 
     def test_comfort_target_limits_new_boarders(self):
         """A six-person target can leave seats open even with a queue."""
@@ -94,4 +97,6 @@ class BaselineTests(unittest.TestCase):
         paid = simulate_day(replace(ops, priority_seats=1), demand, seed=597)
         self.assertEqual(control["priority_buyers"], 0)
         self.assertEqual(control["willing_count"], paid["priority_buyers"])
+        for group in ("willing", "other"):
+            self.assertEqual(control["opening_base"][group]["count"], paid["opening_base"][group]["count"])
         self.assertLess(paid["willing_queue_minutes"], control["willing_queue_minutes"])

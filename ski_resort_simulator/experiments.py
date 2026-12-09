@@ -2,7 +2,6 @@
 
 import argparse
 from dataclasses import replace
-from itertools import product
 import json
 from pathlib import Path
 from random import Random
@@ -11,8 +10,11 @@ from statistics import mean
 from .baseline import Operations, simulate_day
 
 
+OPENING_SURGE = (.32, .20, .15, .11, .09, .07, .06)
+
+
 def compare(operations: Operations, demand: dict, days: int = 12, seed: int | None = None) -> list[dict]:
-    """Cross arrival timing, route response, and headway with boarding policy."""
+    """Compare boarding policies under two arrival patterns."""
     if days < 2:
         raise ValueError("At least two simulated days are required.")
     replay_rng = Random(seed) if seed is not None else None
@@ -20,25 +22,21 @@ def compare(operations: Operations, demand: dict, days: int = 12, seed: int | No
                 for _ in range(days)]
     results = []
     profiles = {"Morning-weighted": demand["hourly_arrival_probabilities"],
-                "Opening surge": [.32, .20, .15, .11, .09, .07, .06]}
-    contexts = list(product(profiles, (0.0, .25), (.2, .5), (1.0,)))
-    contexts.append(("Morning-weighted", 0.0, .5, .5))
-    for profile, response, headway, alight_scale in contexts:
-        scenario = dict(demand, hourly_arrival_probabilities=profiles[profile])
+                "Opening surge": OPENING_SURGE}
+    for profile, probabilities in profiles.items():
+        scenario = dict(demand, hourly_arrival_probabilities=probabilities)
         for day, day_rng in enumerate(day_rngs, 1):
             for policy, seats in (("none", 0), ("fixed", 1), ("fixed", 3), ("dynamic", 1)):
                 settings = replace(operations, reservation=policy, reserved_seats=seats,
-                                   headway=headway, route_response=response,
-                                   lower_only={skill: probability * alight_scale
-                                               for skill, probability in operations.lower_only.items()})
+                                   route_response=0.0)
                 result = simulate_day(settings, scenario, day_rng)
                 base, middle = (result["stations"][station] for station in ("Base", "Middle"))
                 waits = [value for value in (base["p95_wait_min"], middle["p95_wait_min"])
                          if value is not None]
                 results.append({
-                    "profile": profile, "response": response, "headway_seconds": headway * 60,
+                    "profile": profile, "response": settings.route_response, "headway_seconds": settings.headway * 60,
                     "day": day, "root_seed": seed, "policy": policy, "seat_limit": seats,
-                    "middle_alight_scale": alight_scale,
+                    "middle_alight_scale": 1.0,
                     "base_p95": base["p95_wait_min"], "middle_p95": middle["p95_wait_min"],
                     "worst_p95": max(waits) if len(waits) == 2 else None,
                     "base_queued": base["still_queued_at_close"],
