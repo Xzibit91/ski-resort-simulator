@@ -39,21 +39,6 @@ python3 -m unittest discover -s tests
 
 Use `--seed ROOT_SEED` to replay an experiment.
 
-## Try another resort
-
-Copy a JSON file in `configs/` and edit its stations, trail endpoints, and lift stops. To preview a layout or try the trail junction model, run:
-
-```sh
-python3 -m ski_resort_simulator configs/three_station.json
-python3 -m ski_resort_simulator configs/with_express.json
-python3 -m ski_resort_simulator configs/with_express.json --map resort-map.svg
-open resort-map.svg
-python3 -m ski_resort_simulator.trail_flow configs/flow/example.json
-python3 -m ski_resort_simulator.baseline --route-network configs/flow/songhua_a.json
-```
-
-The [Gondola A route map](examples/songhua-a-route-network.png) shows the junctions and estimated station connections. At each junction, a skier chooses among routes that match their skill. The policy experiments use a simpler upper and lower trail model.
-
 ## Data and assumptions
 
 The 12-second interval comes from the published capacity of 2,400 riders per hour and eight seats per cabin. I used reported resort attendance to set demand scenarios. The share of skiers taking A, the hourly arrival patterns, and willingness to pay are model assumptions. The 2,500- and 3,500-rider cases are stress tests. [Lift specs](https://www.skiresort.com/en/ski-resort/lake-songhua-resort/ski-lifts/l102575/) · [Attendance report](https://zjnews.zjol.com.cn/yc/qmt/202412/t20241228_30739636.shtml) · [Day-session listing](https://www.klook.com/zh-CN/activity/253057-lake-songhua-ski-resort/)
