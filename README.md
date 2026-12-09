@@ -97,7 +97,7 @@ weights are scenario assumptions, not observed visitor data. The generated JSON 
 ## Run the Gondola A baseline
 
 ```sh
-python3 -m ski_resort_simulator.baseline --seed 597
+python3 -m ski_resort_simulator.baseline
 python3 -m unittest discover -s tests
 ```
 
@@ -194,3 +194,7 @@ the normal line. Willingness to pay is an uncalibrated exponential assumption.
 Results compare the same potential buyers and ordinary skiers with and without
 priority, including time spent waiting up to closing. Revenue is gross add-on
 revenue, before costs, refunds, or changes in resort attendance.
+
+Each experiment creates fresh Python random generators by default. Within a
+run, all policies start from the same generator state for a given day.
+Use an explicit `--seed ROOT_SEED` when you need a repeatable run.

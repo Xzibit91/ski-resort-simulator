@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, deque
 from dataclasses import dataclass, replace
+from hashlib import sha256
 from heapq import heappop, heappush
 from itertools import count
 import json
@@ -64,9 +65,18 @@ def comfort_weights(wait_minutes: float, profile: dict) -> list[float]:
     return probabilities[-1]
 
 
-def simulate_day(operations: Operations, demand: dict, seed: int = 597, *, route_network: dict | None = None) -> dict:
-    """Simulate FIFO boarding and repeat ski loops until closing."""
-    rng = Random(seed)
+def simulate_day(operations: Operations, demand: dict, seed: int | Random | None = None, *, route_network: dict | None = None) -> dict:
+    """Simulate a ski day with fresh randomness unless a seed or generator is supplied."""
+    if seed is None:
+        seed = Random()
+    if isinstance(seed, Random):
+        state = seed.getstate()
+        rng = Random()
+        rng.setstate(state)
+        # Stable substreams keep each skier's behavior paired despite event reordering.
+        seed = sha256(repr(state).encode()).hexdigest()
+    else:
+        rng = Random(seed)
     comfort_rng = Random(f"{seed}:comfort")
     weights = demand["hourly_arrival_probabilities"]
     closing = demand.get("closing_minute", 60 * len(weights))
@@ -354,7 +364,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--operations", type=Path, default=Path("configs/gondola_a.json"))
     parser.add_argument("--demand", type=Path, default=Path("configs/demand/songhua_lake.json"))
-    parser.add_argument("--seed", type=int, default=597)
+    parser.add_argument("--seed", type=int, help="Replay a day with a fixed seed")
     parser.add_argument("--route-network", type=Path, help="Sample downhill branches from a network JSON")
     args = parser.parse_args()
     result = simulate_day(Operations(**json.loads(args.operations.read_text())),

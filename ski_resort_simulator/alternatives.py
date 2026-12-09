@@ -5,15 +5,19 @@ from dataclasses import replace
 from itertools import product
 import json
 from pathlib import Path
+from random import Random
 from statistics import mean
 
 from .baseline import Operations, simulate_day
 
 
-def compare_alternatives(operations: Operations, demand: dict, days: int = 8) -> dict:
+def compare_alternatives(operations: Operations, demand: dict, days: int = 8, seed: int | None = None) -> dict:
     """Return average daily results for the express and price sweeps."""
     if days < 2:
         raise ValueError("Use at least two matched days.")
+    replay_rng = Random(seed) if seed is not None else None
+    day_rngs = [Random(replay_rng.getrandbits(64)) if replay_rng is not None else Random()
+                for _ in range(days)]
     operations = replace(operations, reservation="none", reserved_seats=0,
                          express_after=0, priority_price=0, priority_seats=0)
     demand = dict(demand, daily_visitors=1750)
@@ -21,8 +25,8 @@ def compare_alternatives(operations: Operations, demand: dict, days: int = 8) ->
     for headway in (.2, .5):
         settings = replace(operations, headway=headway)
         for interval in (0, 2, 3, 4, 5):
-            runs = [simulate_day(replace(settings, express_after=interval), demand, 597 + day)
-                    for day in range(days)]
+            runs = [simulate_day(replace(settings, express_after=interval), demand, day_rng)
+                    for day_rng in day_rngs]
             express_rows.append({
                 "headway_s": headway * 60, "ordinary_between_express": interval,
                 "base_p95": mean(r["stations"]["Base"]["p95_wait_min"] for r in runs),
@@ -34,9 +38,9 @@ def compare_alternatives(operations: Operations, demand: dict, days: int = 8) ->
     for willingness, price in product((40, 70, 110), (30, 60, 90, 120, 150)):
         settings = replace(operations, headway=.5, willingness_mean=willingness,
                            priority_price=price)
-        paired = [(simulate_day(settings, demand, 597 + day),
-                   simulate_day(replace(settings, priority_seats=1), demand, 597 + day))
-                  for day in range(days)]
+        paired = [(simulate_day(settings, demand, day_rng),
+                   simulate_day(replace(settings, priority_seats=1), demand, day_rng))
+                  for day_rng in day_rngs]
         total_buyers = sum(paid["priority_buyers"] for _, paid in paired)
         buyer_saved = sum(control["willing_queue_minutes"] - paid["willing_queue_minutes"]
                           for control, paid in paired)
@@ -54,18 +58,19 @@ def compare_alternatives(operations: Operations, demand: dict, days: int = 8) ->
                 - sum(s["still_queued_at_close"] for s in control["stations"].values())
                 for control, paid in paired),
         })
-    return {"days_per_case": days, "express": express_rows, "priority": price_rows}
+    return {"root_seed": seed, "days_per_case": days, "express": express_rows, "priority": price_rows}
 
 
 def main() -> None:
     """Write the experiment summaries to a JSON file."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--days", type=int, default=8)
+    parser.add_argument("--seed", type=int, help="Replay a previous experiment seed")
     parser.add_argument("--output", type=Path, default=Path("alternative-results.json"))
     args = parser.parse_args()
     operations = Operations(**json.loads(Path("configs/gondola_a.json").read_text()))
     demand = json.loads(Path("configs/demand/songhua_lake.json").read_text())
-    args.output.write_text(json.dumps(compare_alternatives(operations, demand, args.days),
+    args.output.write_text(json.dumps(compare_alternatives(operations, demand, args.days, seed=args.seed),
                                      indent=2) + "\n")
 
 
